@@ -5,6 +5,7 @@ plugins {
 android {
     namespace = "dev.dartvader.dinobot"
     compileSdk = 35
+    ndkVersion = "27.0.12077973"
     defaultConfig {
         applicationId = "dev.dartvader.dinobot"
         minSdk = 26
