@@ -16,7 +16,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(28, 36, 28, 24) }
         layout.addView(TextView(this).apply {
-            text = "Intelligent Dino Autoclicker\n\n1. Grant overlay permission.\n2. Enable Dino Bot Accessibility Service.\n3. Start the overlay and position the two zones.\n4. Start screen capture and switch to your game."
+            text = "Intelligent Dino Autoclicker\n\n1. Grant overlay permission.\n2. Enable Dino Bot Accessibility Service.\n3. Edit the detection zone and output point.\n4. Start capture; the overlay becomes click-through."
             textSize = 16f
         })
         fun button(label: String, action: () -> Unit) {
@@ -26,17 +26,18 @@ class MainActivity : Activity() {
             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
         }
         button("Enable accessibility service") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
-        button("Show / configure zones") {
-            if (Settings.canDrawOverlays(this)) startService(Intent(this, OverlayService::class.java))
+        button("Edit zones") {
+            if (Settings.canDrawOverlays(this)) startService(Intent(this, OverlayService::class.java).setAction("EDIT"))
             else startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
         }
         button("Start screen capture") {
+            startService(Intent(this, OverlayService::class.java).setAction("LOCK"))
             val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
             startActivityForResult(manager.createScreenCaptureIntent(), captureRequest)
         }
-        button("Stop bot") {
+        button("Stop bot / unlock overlay") {
             stopService(Intent(this, CaptureService::class.java))
-            stopService(Intent(this, OverlayService::class.java))
+            startService(Intent(this, OverlayService::class.java).setAction("EDIT"))
         }
         setContentView(layout)
     }
