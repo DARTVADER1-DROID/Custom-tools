@@ -150,6 +150,7 @@ class CaptureService : Service() {
 
     override fun onDestroy() {
         stopCapture()
+        startService(Intent(this, OverlayService::class.java).setAction(OverlayService.ACTION_DETECTION_STOPPED))
         super.onDestroy()
     }
 
