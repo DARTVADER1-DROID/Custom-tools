@@ -17,12 +17,13 @@ The `Dino Bot Android APK` workflow builds the debug APK and publishes it as the
 2. Grant display-over-other-apps permission.
 3. Enable Dino Bot under Android Accessibility settings.
 4. Open the Dino game in another app/browser.
-5. Return to Dino Bot, choose **Edit zones**, and position:
+5. Dino Bot shows a compact floating controller over other apps. Use **EDIT ZONES** to position:
    - Green rectangle: obstacle detection area (drag inside to move; drag bottom-right handle to resize).
    - Cyan dot: touch/click output position.
    - Yellow vertical marker: Dino collision X reference; drag horizontally to align with the Dino.
-6. Start the bot and approve Android screen capture.
-7. To stop, return to Dino Bot and press **Stop bot**.
+6. Press **DONE** on the floating controller to close the full-screen calibration layer. This is important: the zone editor is intentionally touchable while editing, but DONE hides it so the game can receive normal touches.
+7. Press **START** on the floating controller (or in the app) and approve Android screen capture. The controller stays above the game.
+8. Press **STOP** on the floating controller to stop detection immediately. The persistent screen-capture notification also has a **STOP DETECTION** action as a recovery control.
 
 ## Timing model
 The vision engine samples the configured rectangle, extracts high-contrast connected components, tracks the nearest obstacle's horizontal position across frames, estimates pixels/second, and calculates time-to-contact against the independent yellow collision marker. It selects jump or duck using the obstacle's vertical location and configurable timing thresholds in `ObstacleEngine.kt`.
