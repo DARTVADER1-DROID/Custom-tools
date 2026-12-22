@@ -63,7 +63,7 @@ class OverlayService : Service() {
         row.addView(controlButton("START", Color.rgb(30, 145, 75)) {
             val intent = Intent(this, MainActivity::class.java).apply {
                 action = MainActivity.ACTION_START_FROM_OVERLAY
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             }
             startActivity(intent)
         })
