@@ -16,6 +16,8 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.HandlerThread
+import android.os.Process
 import android.util.DisplayMetrics
 import android.view.WindowManager
 
@@ -24,6 +26,7 @@ class CaptureService : Service() {
     private var display: VirtualDisplay? = null
     private var reader: ImageReader? = null
     private var lastActionAt = 0L
+    private var frameThread: HandlerThread? = null
     private val projectionCallback = object : MediaProjection.Callback() {
         override fun onStop() { stopSelf() }
     }
@@ -52,6 +55,8 @@ class CaptureService : Service() {
         (getSystemService(WINDOW_SERVICE) as WindowManager).defaultDisplay.getRealMetrics(metrics)
         val w=metrics.widthPixels; val h=metrics.heightPixels; val density=metrics.densityDpi
         reader=ImageReader.newInstance(w,h,PixelFormat.RGBA_8888,2)
+        frameThread = HandlerThread("DinoBotFrames", Process.THREAD_PRIORITY_DISPLAY).also { it.start() }
+        val frameHandler = Handler(frameThread!!.looper)
         reader?.setOnImageAvailableListener({ source ->
             val image=source.acquireLatestImage() ?: return@setOnImageAvailableListener
             try {
@@ -75,11 +80,11 @@ class CaptureService : Service() {
                     BotAccessibilityService.send(action,prefs.getFloat("ox",.18f)*w,prefs.getFloat("oy",.78f)*h)
                 }
             } finally { image.close() }
-        }, null)
+        }, frameHandler)
         display=projection?.createVirtualDisplay("DinoBotCapture",w,h,density,DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,reader?.surface,null,null)
     }
     override fun onDestroy() {
-        display?.release(); reader?.close(); projection?.unregisterCallback(projectionCallback); projection?.stop()
+        display?.release(); reader?.close(); frameThread?.quitSafely(); frameThread=null; projection?.unregisterCallback(projectionCallback); projection?.stop()
         display=null; reader=null; projection=null
         super.onDestroy()
     }
