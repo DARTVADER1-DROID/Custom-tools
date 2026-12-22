@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Dino Bot</string>
+    <string name="accessibility_description">Performs the user-configured jump and duck gestures when screen analysis detects an approaching obstacle.</string>
+</resources>
