@@ -1,0 +1,23 @@
+name: Chrome Dino Bot
+on:
+  push:
+    branches: [feature/chrome-dino-bot]
+    paths:
+      - 'chrome-dino-bot/**'
+      - '.github/workflows/chrome-dino-bot.yml'
+  pull_request:
+    paths:
+      - 'chrome-dino-bot/**'
+      - '.github/workflows/chrome-dino-bot.yml'
+  workflow_dispatch:
+jobs:
+  engine-tests:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S chrome-dino-bot -B build -A x64
+      - name: Build
+        run: cmake --build build --config Release
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
