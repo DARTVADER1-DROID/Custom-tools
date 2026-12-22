@@ -1,5 +1,6 @@
 #include "win32_platform.hpp"
 #include <algorithm>
+#include <chrono>
 #include <thread>
 #include <vector>
 namespace desktop {
@@ -12,15 +13,16 @@ bot::Frame Win32Platform::capture() {
     if(!BitBlt(memory,0,0,w,h,screen,0,0,SRCCOPY|CAPTUREBLT)) {
         SelectObject(memory,old); DeleteObject(bitmap); DeleteDC(memory); ReleaseDC(nullptr,screen); return frame;
     }
+    SelectObject(memory,old); // GetDIBits requires the bitmap not to be selected into a DC.
     BITMAPINFO info{}; info.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);
     info.bmiHeader.biWidth=w; info.bmiHeader.biHeight=-h; info.bmiHeader.biPlanes=1;
     info.bmiHeader.biBitCount=32; info.bmiHeader.biCompression=BI_RGB;
-    std::vector<std::uint8_t> bgra(static_cast<std::size_t>(w)*h*4);
+    std::vector<std::uint8_t> bgra(static_cast<std::size_t>(w)*static_cast<std::size_t>(h)*4);
     const int rows=GetDIBits(memory,bitmap,0,static_cast<UINT>(h),bgra.data(),&info,DIB_RGB_COLORS);
-    SelectObject(memory,old); DeleteObject(bitmap); DeleteDC(memory); ReleaseDC(nullptr,screen);
+    DeleteObject(bitmap); DeleteDC(memory); ReleaseDC(nullptr,screen);
     if(rows==0) return frame;
     frame.width=w; frame.height=h; frame.stride=w*3;
-    frame.rgb.resize(static_cast<std::size_t>(frame.stride)*h);
+    frame.rgb.resize(static_cast<std::size_t>(frame.stride)*static_cast<std::size_t>(h));
     for(int y=0;y<h;++y) for(int x=0;x<w;++x) {
         const auto src=static_cast<std::size_t>((y*w+x)*4), dst=static_cast<std::size_t>(y*frame.stride+x*3);
         frame.rgb[dst]=bgra[src+2]; frame.rgb[dst+1]=bgra[src+1]; frame.rgb[dst+2]=bgra[src];
