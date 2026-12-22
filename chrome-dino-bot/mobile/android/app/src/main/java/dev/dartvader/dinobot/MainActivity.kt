@@ -9,7 +9,6 @@ import android.provider.Settings
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 
 class MainActivity : Activity() {
     private val captureRequest = 41
@@ -26,9 +25,7 @@ class MainActivity : Activity() {
         button("Grant overlay permission") {
             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
         }
-        button("Enable accessibility service") {
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-        }
+        button("Enable accessibility service") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         button("Show / configure zones") {
             if (Settings.canDrawOverlays(this)) startService(Intent(this, OverlayService::class.java))
             else startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
@@ -48,8 +45,7 @@ class MainActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == captureRequest && resultCode == RESULT_OK && data != null) {
             val intent = Intent(this, CaptureService::class.java).apply {
-                putExtra("resultCode", resultCode)
-                putExtra("projectionData", data)
+                putExtra("resultCode", resultCode); putExtra("projectionData", data)
             }
             startForegroundService(intent)
         }
