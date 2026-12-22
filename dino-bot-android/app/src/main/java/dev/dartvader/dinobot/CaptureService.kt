@@ -3,6 +3,7 @@ package dev.dartvader.dinobot
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -36,7 +37,16 @@ class CaptureService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val data = intent?.getParcelableExtra<Intent>(EXTRA_PROJECTION_DATA) ?: run { stopSelf(); return START_NOT_STICKY }
+        if (intent?.action == ACTION_STOP) {
+            stopCapture()
+            stopSelf()
+            startService(Intent(this, OverlayService::class.java).setAction(OverlayService.ACTION_DETECTION_STOPPED))
+            return START_NOT_STICKY
+        }
+        val data = intent?.getParcelableExtra<Intent>(EXTRA_PROJECTION_DATA) ?: run {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0)
         startForeground(NOTIFICATION_ID, notification())
         val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
@@ -112,26 +122,41 @@ class CaptureService : Service() {
         if (Build.VERSION.SDK_INT >= 26) {
             manager.createNotificationChannel(NotificationChannel(CHANNEL, "Dino Bot capture", NotificationManager.IMPORTANCE_LOW))
         }
+        val stopIntent = Intent(this, CaptureService::class.java).setAction(ACTION_STOP)
+        val stopPendingIntent = PendingIntent.getService(
+            this, 43, stopIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL) else Notification.Builder(this)
         return builder.setContentTitle("Dino Bot is analysing the screen")
-            .setContentText("Screen capture is active. Tap Stop in Dino Bot to end.")
-            .setSmallIcon(android.R.drawable.ic_media_play).build()
+            .setContentText("Screen capture is active. Use STOP here or in the floating controller.")
+            .setSmallIcon(android.R.drawable.ic_media_play)
+            .addAction(android.R.drawable.ic_media_pause, "STOP DETECTION", stopPendingIntent)
+            .build()
     }
 
-    override fun onDestroy() {
+    private fun stopCapture() {
         virtualDisplay?.release()
         reader?.close()
         frameThread?.quitSafely()
         projection?.unregisterCallback(projectionCallback)
         projection?.stop()
-        virtualDisplay = null; reader = null; projection = null; frameThread = null
+        virtualDisplay = null
+        reader = null
+        projection = null
+        frameThread = null
         engine.reset()
+    }
+
+    override fun onDestroy() {
+        stopCapture()
         super.onDestroy()
     }
 
     companion object {
         const val EXTRA_RESULT_CODE = "resultCode"
         const val EXTRA_PROJECTION_DATA = "projectionData"
+        const val ACTION_STOP = "dev.dartvader.dinobot.STOP_CAPTURE"
         private const val NOTIFICATION_ID = 42
         private const val CHANNEL = "dino_bot_capture"
     }
