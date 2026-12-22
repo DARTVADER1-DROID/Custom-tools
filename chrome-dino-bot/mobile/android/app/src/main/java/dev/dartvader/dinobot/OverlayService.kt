@@ -61,7 +61,7 @@ class OverlayService : Service() {
             super.onDraw(canvas)
             val r = RectF(zone.left * width, zone.top * height, zone.right * width, zone.bottom * height)
             paint.style = Paint.Style.STROKE; paint.strokeWidth = 4f; paint.color = Color.GREEN
-            canvas.drawRect(r, paint)
+            canvas.drawRect(r.left - 5f, r.top - 5f, r.right + 5f, r.bottom + 5f, paint)
             paint.style = Paint.Style.FILL; canvas.drawCircle(r.right, r.bottom, 18f, paint)
             paint.color = Color.CYAN; canvas.drawCircle(outputX * width, outputY * height, 22f, paint)
             paint.color = Color.WHITE; paint.textSize = 28f
