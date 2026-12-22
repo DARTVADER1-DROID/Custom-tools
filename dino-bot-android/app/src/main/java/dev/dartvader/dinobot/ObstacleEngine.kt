@@ -9,7 +9,7 @@ import kotlin.math.min
  * A detection zone is only the search area; collisionX is the independent Dino
  * collision reference used to calculate time-to-contact.
  */
-internal class ObstacleEngine {
+class ObstacleEngine {
     data class Box(val x: Int, val y: Int, val width: Int, val height: Int, val area: Int)
     enum class Action { NONE, JUMP, DUCK }
     data class Result(val action: Action, val ttcSeconds: Double?, val obstacle: Box?, val confidence: Double)
