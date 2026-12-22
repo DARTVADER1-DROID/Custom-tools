@@ -1,5 +1,6 @@
 #include "obstacle_tracker.hpp"
 #include <algorithm>
+#include <cstdlib>
 namespace bot {
 std::vector<Obstacle> ObstacleTracker::update(const std::vector<Obstacle>& current, int, double elapsed) {
     auto tracked=current;
