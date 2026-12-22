@@ -4,7 +4,9 @@ BotController::BotController(DetectionConfig d,ZoneConfig z,IActionSink& s)
 :config_(d),zones_(z),sink_(s),detector_(d),decision_(d){}
 Action BotController::process(const Frame& frame,std::chrono::steady_clock::time_point now) {
     if(!frame.valid()) return Action::None;
-    const auto found=detector_.detect(frame,zones_.detection);
+    auto found=detector_.detect(frame,zones_.detection);
+    // The detector returns screen-space boxes; decision logic uses ROI-local coordinates.
+    for(auto& obstacle:found) obstacle.bounds.x-=zones_.detection.x;
     double dt=0.0;
     if(previous_frame_.time_since_epoch().count()!=0)
         dt=std::chrono::duration<double>(now-previous_frame_).count();
