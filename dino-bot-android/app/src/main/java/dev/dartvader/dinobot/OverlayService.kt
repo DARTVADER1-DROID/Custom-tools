@@ -7,49 +7,158 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.RectF
+import android.graphics.drawable.GradientDrawable
 import android.os.IBinder
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
 import kotlin.math.hypot
 
 class OverlayService : Service() {
     private lateinit var wm: WindowManager
     private var zoneView: ZoneView? = null
-    private lateinit var params: WindowManager.LayoutParams
+    private var controls: LinearLayout? = null
+    private lateinit var zoneParams: WindowManager.LayoutParams
+    private lateinit var controlsParams: WindowManager.LayoutParams
+    private var detecting = false
 
     override fun onCreate() {
         super.onCreate()
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
+
         zoneView = ZoneView()
-        params = WindowManager.LayoutParams(
+        zoneParams = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply { gravity = Gravity.TOP or Gravity.START }
-        wm.addView(zoneView, params)
+        wm.addView(zoneView, zoneParams)
+
+        createControls()
+    }
+
+    private fun createControls() {
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(8, 8, 8, 8)
+            background = GradientDrawable().apply {
+                setColor(Color.argb(235, 25, 30, 38))
+                cornerRadius = 18f
+                setStroke(2, Color.WHITE)
+            }
+        }
+        panel.addView(TextView(this).apply {
+            text = "DINO BOT"
+            setTextColor(Color.WHITE)
+            textSize = 12f
+            setPadding(8, 2, 8, 5)
+        })
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        row.addView(controlButton("START", Color.rgb(30, 145, 75)) {
+            val intent = Intent(this, MainActivity::class.java).apply {
+                action = MainActivity.ACTION_START_FROM_OVERLAY
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            }
+            startActivity(intent)
+        })
+        row.addView(controlButton("STOP", Color.rgb(190, 55, 55)) {
+            stopService(Intent(this, CaptureService::class.java))
+            detecting = false
+            refreshControls()
+        })
+        panel.addView(row)
+
+        val secondRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        secondRow.addView(controlButton("EDIT ZONES", Color.rgb(35, 105, 160)) {
+            showEditor()
+        })
+        secondRow.addView(controlButton("DONE", Color.rgb(90, 95, 105)) {
+            hideEditor()
+        })
+        panel.addView(secondRow)
+
+        controls = panel
+        controlsParams = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.END
+            x = 12
+            y = 90
+        }
+        wm.addView(panel, controlsParams)
+        refreshControls()
+    }
+
+    private fun controlButton(label: String, color: Int, action: () -> Unit): Button =
+        Button(this).apply {
+            text = label
+            textSize = 10f
+            setTextColor(Color.WHITE)
+            setBackgroundColor(color)
+            isAllCaps = true
+            minWidth = 0
+            minimumWidth = 0
+            setPadding(7, 2, 7, 2)
+            setOnClickListener { action() }
+        }
+
+    private fun refreshControls() {
+        controls?.let { panel ->
+            val status = panel.getChildAt(0) as? TextView
+            status?.text = if (detecting) "DINO BOT • DETECTING" else "DINO BOT • STOPPED"
+        }
+    }
+
+    private fun showEditor() {
+        zoneView?.let {
+            it.visibility = View.VISIBLE
+            zoneParams.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+            wm.updateViewLayout(it, zoneParams)
+            it.invalidate()
+        }
+    }
+
+    private fun hideEditor() {
+        zoneView?.let {
+            it.visibility = View.GONE
+            zoneParams.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+            wm.updateViewLayout(it, zoneParams)
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val editing = intent?.action != ACTION_LOCK
-        params.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-        if (!editing) params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-        zoneView?.let {
-            it.visibility = if (editing) View.VISIBLE else View.GONE
-            wm.updateViewLayout(it, params)
-            it.invalidate()
+        when (intent?.action) {
+            ACTION_EDIT -> showEditor()
+            ACTION_LOCK -> hideEditor()
+            ACTION_DETECTION_STARTED -> {
+                detecting = true
+                hideEditor()
+            }
+            ACTION_DETECTION_STOPPED -> detecting = false
         }
+        refreshControls()
         return START_STICKY
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
-        zoneView?.let { wm.removeView(it) }
+        zoneView?.let { if (it.isAttachedToWindow) wm.removeView(it) }
+        controls?.let { if (it.isAttachedToWindow) wm.removeView(it) }
         zoneView = null
+        controls = null
         super.onDestroy()
     }
 
@@ -143,5 +252,7 @@ class OverlayService : Service() {
         const val PREFS = "dino_bot_zones"
         const val ACTION_LOCK = "LOCK"
         const val ACTION_EDIT = "EDIT"
+        const val ACTION_DETECTION_STARTED = "DETECTION_STARTED"
+        const val ACTION_DETECTION_STOPPED = "DETECTION_STOPPED"
     }
 }
