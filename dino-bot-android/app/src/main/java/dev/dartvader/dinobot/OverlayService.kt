@@ -37,7 +37,11 @@ class OverlayService : Service() {
         val editing = intent?.action != ACTION_LOCK
         params.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
         if (!editing) params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-        zoneView?.let {\n            it.visibility = if (editing) View.VISIBLE else View.GONE\n            wm.updateViewLayout(it, params)\n            it.invalidate()\n        }
+        zoneView?.let {
+            it.visibility = if (editing) View.VISIBLE else View.GONE
+            wm.updateViewLayout(it, params)
+            it.invalidate()
+        }
         return START_STICKY
     }
 
