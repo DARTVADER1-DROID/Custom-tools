@@ -2,6 +2,9 @@
 
 ## 1. Purpose
 
+For the implemented operator-account creation flow, see [Registration Service](registration-service.md), which documents validation, password hashing, persistence, errors, tests, and current integration boundaries.
+
+
 ParkWise is a single-facility parking management application for a parking facility with multiple floors. It supports the manual vehicle entry and exit process, parking-slot availability, fee calculation, and payment confirmation.
 
 The MVP is intentionally small and is also a learning project for layered architecture and clean separation of responsibilities.
