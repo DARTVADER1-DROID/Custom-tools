@@ -1,0 +1,99 @@
+name: ParkWise Rust Tests
+
+on:
+  push:
+    branches:
+      - parkwise
+  pull_request:
+    branches:
+      - main
+      - parkwise
+    paths:
+      - "src-tauri/**"
+      - ".github/workflows/parkwise-rust-tests.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: parkwise-rust-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  registration-tests:
+    name: Registration integration tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux dependencies for Tauri
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes \
+            build-essential \
+            curl \
+            wget \
+            file \
+            libxdo-dev \
+            libssl-dev \
+            librsvg2-dev \
+            libwebkit2gtk-4.1-dev
+
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            src-tauri -> target
+
+      # Tauri's context macro requires a window icon even when bundle.icon is empty.
+      # Generate a build-only placeholder until the final branded icon is added.
+      - name: Generate temporary Tauri build icon
+        run: |
+          mkdir -p src-tauri/icons
+          python3 - <<'PY'
+          import struct
+          import zlib
+
+          width = height = 32
+          rows = []
+          for y in range(height):
+              row = bytearray([0])
+              for x in range(width):
+                  inside_p = (
+                      (5 <= x <= 8 and 6 <= y <= 26)
+                      or (8 <= x <= 22 and 6 <= y <= 9)
+                      or (19 <= x <= 22 and 9 <= y <= 17)
+                      or (8 <= x <= 22 and 14 <= y <= 17)
+                  )
+                  row.extend(
+                      (255, 255, 255, 255)
+                      if inside_p
+                      else (24, 49, 83, 255)
+                  )
+              rows.append(bytes(row))
+
+          def chunk(kind, data):
+              return (
+                  struct.pack(">I", len(data))
+                  + kind
+                  + data
+                  + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff)
+              )
+
+          png = bytes.fromhex("89504e470d0a1a0a")
+          png += chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0))
+          png += chunk(b"IDAT", zlib.compress(b"".join(rows)))
+          png += chunk(b"IEND", b"")
+          with open("src-tauri/icons/icon.png", "wb") as icon:
+              icon.write(png)
+          PY
+
+      - name: Run registration integration tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml --test registration_tests -- --nocapture
+
+      - name: Run complete Rust test suite
+        run: cargo test --manifest-path src-tauri/Cargo.toml

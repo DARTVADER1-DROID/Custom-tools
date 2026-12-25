@@ -1,0 +1,23 @@
+[package]
+name = "parkwise"
+version = "0.1.0"
+description = "ParkWise desktop parking management application"
+authors = ["you"]
+edition = "2021"
+
+[lib]
+name = "parkwise_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-sql = { version = "2", features = ["sqlite"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+argon2 = "0.5"
+password-hash = { version = "0.5", features = ["rand_core"] }
+rand_core = { version = "0.6", features = ["getrandom"] }
