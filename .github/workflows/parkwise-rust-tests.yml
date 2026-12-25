@@ -50,8 +50,7 @@ jobs:
             src-tauri -> target
 
       # Tauri's context macro requires a window icon even when bundle.icon is empty.
-      # ParkWise's final branded icon has not been added yet, so generate a temporary
-      # build-only placeholder rather than committing a fake application asset.
+      # Generate a build-only placeholder until the final branded icon is added.
       - name: Generate temporary Tauri build icon
         run: |
           mkdir -p src-tauri/icons
@@ -64,15 +63,28 @@ jobs:
           for y in range(height):
               row = bytearray([0])
               for x in range(width):
-                  # Navy background with a simple white parking "P".
-                  inside_p = (5 <= x <= 8 and 6 <= y <= 26) or (8 <= x <= 22 and 6 <= y <= 9) or (19 <= x <= 22 and 9 <= y <= 17) or (8 <= x <= 22 and 14 <= y <= 17)
-                  row.extend((255, 255, 255, 255) if inside_p else (24, 49, 83, 255))
+                  inside_p = (
+                      (5 <= x <= 8 and 6 <= y <= 26)
+                      or (8 <= x <= 22 and 6 <= y <= 9)
+                      or (19 <= x <= 22 and 9 <= y <= 17)
+                      or (8 <= x <= 22 and 14 <= y <= 17)
+                  )
+                  row.extend(
+                      (255, 255, 255, 255)
+                      if inside_p
+                      else (24, 49, 83, 255)
+                  )
               rows.append(bytes(row))
 
           def chunk(kind, data):
-              return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff)
+              return (
+                  struct.pack(">I", len(data))
+                  + kind
+                  + data
+                  + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff)
+              )
 
-          png = b"\\x89PNG\\r\\n\\x1a\\n"
+          png = bytes.fromhex("89504e470d0a1a0a")
           png += chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0))
           png += chunk(b"IDAT", zlib.compress(b"".join(rows)))
           png += chunk(b"IEND", b"")
