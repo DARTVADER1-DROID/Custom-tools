@@ -1,0 +1,56 @@
+name: ParkWise Rust Tests
+
+on:
+  push:
+    branches:
+      - parkwise
+  pull_request:
+    branches:
+      - main
+      - parkwise
+    paths:
+      - "src-tauri/**"
+      - ".github/workflows/parkwise-rust-tests.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: parkwise-rust-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  registration-tests:
+    name: Registration integration tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux dependencies for Tauri
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes \
+            build-essential \
+            curl \
+            wget \
+            file \
+            libxdo-dev \
+            libssl-dev \
+            librsvg2-dev \
+            libwebkit2gtk-4.1-dev
+
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            src-tauri -> target
+
+      - name: Run registration integration tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml --test registration_tests -- --nocapture
+
+      - name: Run complete Rust test suite
+        run: cargo test --manifest-path src-tauri/Cargo.toml
