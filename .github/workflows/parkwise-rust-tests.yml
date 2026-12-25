@@ -49,6 +49,37 @@ jobs:
           workspaces: |
             src-tauri -> target
 
+      # Tauri's context macro requires a window icon even when bundle.icon is empty.
+      # ParkWise's final branded icon has not been added yet, so generate a temporary
+      # build-only placeholder rather than committing a fake application asset.
+      - name: Generate temporary Tauri build icon
+        run: |
+          mkdir -p src-tauri/icons
+          python3 - <<'PY'
+          import struct
+          import zlib
+
+          width = height = 32
+          rows = []
+          for y in range(height):
+              row = bytearray([0])
+              for x in range(width):
+                  # Navy background with a simple white parking "P".
+                  inside_p = (5 <= x <= 8 and 6 <= y <= 26) or (8 <= x <= 22 and 6 <= y <= 9) or (19 <= x <= 22 and 9 <= y <= 17) or (8 <= x <= 22 and 14 <= y <= 17)
+                  row.extend((255, 255, 255, 255) if inside_p else (24, 49, 83, 255))
+              rows.append(bytes(row))
+
+          def chunk(kind, data):
+              return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff)
+
+          png = b"\\x89PNG\\r\\n\\x1a\\n"
+          png += chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0))
+          png += chunk(b"IDAT", zlib.compress(b"".join(rows)))
+          png += chunk(b"IEND", b"")
+          with open("src-tauri/icons/icon.png", "wb") as icon:
+              icon.write(png)
+          PY
+
       - name: Run registration integration tests
         run: cargo test --manifest-path src-tauri/Cargo.toml --test registration_tests -- --nocapture
 
