@@ -1,5 +1,5 @@
 /// Safe operator identity. Password hashes are deliberately excluded.
-#[derive(Debug, serde::Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, serde::Serialize, PartialEq, Eq)]
 pub struct Operator {
     pub user_id: i64,
     pub username: String,
