@@ -2,8 +2,9 @@ use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum PasswordError {
-    #[error("Argon2 configuration is invalid.")]
-    ConfigurationFailure(#[source] argon2::Error),
-    #[error("Password hashing operation failed.")]
-    HashingFailure(#[source] password_hash::Error),
+    #[error("Argon2 configuration is invalid: {0}")]
+    ConfigurationFailure(argon2::Error),
+
+    #[error("Password hashing operation failed: {0}")]
+    HashingFailure(password_hash::Error),
 }
