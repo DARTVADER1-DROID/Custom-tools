@@ -89,6 +89,14 @@ impl OperatorRepository for RecordingRepository {
     }
 }
 
+// The service owns its dependencies; these reference implementations let
+// tests inspect the recording doubles after the service has been constructed.
+impl OperatorRepository for &RecordingRepository {
+    fn create(&self, operator: &NewOperator) -> Result<i64, RepositoryError> {
+        (*self).create(operator)
+    }
+}
+
 #[derive(Default)]
 struct RecordingHasher {
     calls: AtomicUsize,
@@ -98,6 +106,12 @@ impl PasswordHasher for RecordingHasher {
     fn hash(&self, password: &str) -> Result<String, PasswordError> {
         self.calls.fetch_add(1, Ordering::SeqCst);
         Ok(format!("test-hash:{password}"))
+    }
+}
+
+impl PasswordHasher for &RecordingHasher {
+    fn hash(&self, password: &str) -> Result<String, PasswordError> {
+        (*self).hash(password)
     }
 }
 
