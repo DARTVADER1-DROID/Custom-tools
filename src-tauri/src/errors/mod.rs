@@ -1,3 +1,4 @@
+pub mod check_in_error;
 pub mod login_error;
 pub mod password_error;
 pub mod registration_error;
