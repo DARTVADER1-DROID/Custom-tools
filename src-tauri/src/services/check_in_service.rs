@@ -38,8 +38,8 @@ impl<R: CheckInRepository> CheckInService<R> {
             .map_err(CheckInError::RepositoryFailure)
     }
 
-    /// Executes automatic or manual slot selection through the same check-in
-    /// persistence path. The repository revalidates the chosen slot atomically.
+    /// Executes automatic or manual slot selection through one persistence
+    /// path. The SQLite repository revalidates the selected slot atomically.
     pub fn check_in(
         &mut self,
         request: CheckInRequest,
@@ -48,9 +48,7 @@ impl<R: CheckInRepository> CheckInService<R> {
         let (registration_number, vehicle_type) = validate_request(&request)?;
 
         if operator.user_id <= 0 {
-            return Err(CheckInError::RepositoryFailure(
-                RepositoryError::DatabaseFailure(rusqlite::Error::InvalidQuery),
-            ));
+            return Err(CheckInError::UnauthenticatedOperator);
         }
 
         let slot_id = match request.slot_selection {
@@ -95,6 +93,7 @@ fn map_repository_error(error: RepositoryError) -> CheckInError {
         RepositoryError::SlotNotFound => CheckInError::SlotNotFound,
         RepositoryError::SlotUnavailable => CheckInError::SlotUnavailable,
         RepositoryError::IncompatibleVehicleType => CheckInError::IncompatibleVehicleType,
+        RepositoryError::VehicleTypeMismatch => CheckInError::VehicleTypeMismatch,
         RepositoryError::InactiveFloor => CheckInError::InactiveFloor,
         RepositoryError::TariffNotConfigured => CheckInError::TariffNotConfigured,
         other => CheckInError::RepositoryFailure(other),
