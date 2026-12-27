@@ -101,5 +101,8 @@ jobs:
       - name: Run session manager integration tests
         run: cargo test --manifest-path src-tauri/Cargo.toml --test session_manager_tests -- --nocapture
 
+      - name: Run check-in integration tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml --test check_in_service_tests -- --nocapture
+
       - name: Run complete Rust test suite
         run: cargo test --manifest-path src-tauri/Cargo.toml
