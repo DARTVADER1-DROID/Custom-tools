@@ -1,10 +1,6 @@
 use crate::{
     domain::rules::operator_registration_rules::normalize_username,
-    errors::{
-        login_error::LoginError,
-        password_error::PasswordError,
-        repository_error::RepositoryError,
-    },
+    errors::login_error::LoginError,
     models::operator::Operator,
     repository::interfaces::user_authentication_repository::UserAuthenticationRepository,
     security::interfaces::password_verifier::PasswordVerifier,
@@ -47,12 +43,7 @@ where
 
         let credentials = self.user_authentication_repository
             .find_by_username(&normalized_username)
-            .map_err(|error| match error {
-                RepositoryError::DatabaseFailure(_) =>
-                    LoginError::RepositoryFailure(error),
-                RepositoryError::DuplicateUsername =>
-                    LoginError::RepositoryFailure(error),
-            })?
+            .map_err(LoginError::RepositoryFailure)?
             .ok_or(LoginError::InvalidCredentials)?;
 
         let password_matches = self.password_verifier
@@ -69,6 +60,3 @@ where
         })
     }
 }
-
-// Keep the error type imports explicit at this service boundary.
-const _: Option<PasswordError> = None;
