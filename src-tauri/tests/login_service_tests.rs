@@ -264,3 +264,36 @@ fn argon2_verifier_rejects_malformed_encoded_hash() {
         Err(PasswordError::VerificationFailure(_))
     ));
 }
+
+#[test]
+fn login_service_authenticates_against_real_sqlite_and_argon2_components() {
+    let connection = Connection::open_in_memory().unwrap();
+    connection.execute_batch(
+        "CREATE TABLE users (
+            user_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL COLLATE NOCASE UNIQUE,
+            password_hash TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );"
+    ).unwrap();
+
+    let hasher = Argon2PasswordHasher::new().unwrap();
+    let encoded_hash = hasher.hash(PASSWORD).unwrap();
+    connection.execute(
+        "INSERT INTO users (username, password_hash) VALUES (?1, ?2)",
+        rusqlite::params!["parkwise_operator", encoded_hash],
+    ).unwrap();
+
+    let repository = SqliteUserAuthenticationRepository::new(&connection);
+    let verifier = Argon2PasswordVerifier::new().unwrap();
+    let service = LoginService::new(repository, verifier);
+
+    let operator = service.login("PARKWISE_OPERATOR", PASSWORD).unwrap();
+    assert_eq!(operator.user_id, 1);
+    assert_eq!(operator.username, "parkwise_operator");
+
+    assert!(matches!(
+        service.login("parkwise_operator", "WrongPassword123!"),
+        Err(LoginError::InvalidCredentials)
+    ));
+}
