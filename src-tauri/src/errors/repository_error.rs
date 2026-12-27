@@ -14,6 +14,8 @@ pub enum RepositoryError {
     SlotUnavailable,
     #[error("The requested slot is incompatible with the vehicle.")]
     IncompatibleVehicleType,
+    #[error("The vehicle type does not match its existing vehicle record.")]
+    VehicleTypeMismatch,
     #[error("The requested slot belongs to an inactive floor.")]
     InactiveFloor,
     #[error("The parking tariff is not configured.")]
