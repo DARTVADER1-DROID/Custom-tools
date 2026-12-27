@@ -183,16 +183,3 @@ impl CheckInRepository for SqliteCheckInRepository<'_> {
         })
     }
 }
-
-/// Creates a collision-resistant ticket suffix without adding a new crate.
-pub fn generate_ticket_number() -> String {
-    let mut random = [0_u8; 8];
-    OsRng.fill_bytes(&mut random);
-    let suffix = random.iter().map(|byte| format!("{byte:02X}")).collect::<String>();
-    let timestamp = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs();
-
-    format!("PW-{timestamp}-{suffix}")
-}
