@@ -1,1 +1,3 @@
+pub mod check_in_rules;
 pub mod operator_registration_rules;
+pub mod slot_allocation_rules;
