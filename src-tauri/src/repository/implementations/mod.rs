@@ -1,1 +1,2 @@
 pub mod sqlite_operator_repository;
+pub mod sqlite_user_authentication_repository;
