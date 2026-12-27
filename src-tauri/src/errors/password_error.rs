@@ -7,4 +7,7 @@ pub enum PasswordError {
 
     #[error("Password hashing operation failed: {0}")]
     HashingFailure(password_hash::Error),
+
+    #[error("Password verification operation failed: {0}")]
+    VerificationFailure(password_hash::Error),
 }
