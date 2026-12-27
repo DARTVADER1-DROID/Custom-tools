@@ -1,4 +1,3 @@
-use rand_core::{OsRng, RngCore};
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 
 use crate::{
