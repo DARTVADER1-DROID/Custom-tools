@@ -1,5 +1,7 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use rand_core::{OsRng, RngCore};
+
 use crate::{
     domain::rules::{
         check_in_rules::validate_request,
@@ -77,7 +79,7 @@ impl<R: CheckInRepository> CheckInService<R> {
             vehicle_type,
             slot_id,
             operator_id: operator.user_id,
-            ticket_number: crate::repository::implementations::sqlite_check_in_repository::generate_ticket_number(),
+            ticket_number: generate_ticket_number(),
             entry_time_unix,
         };
 
@@ -98,4 +100,16 @@ fn map_repository_error(error: RepositoryError) -> CheckInError {
         RepositoryError::TariffNotConfigured => CheckInError::TariffNotConfigured,
         other => CheckInError::RepositoryFailure(other),
     }
+}
+
+fn generate_ticket_number() -> String {
+    let mut random = [0_u8; 8];
+    OsRng.fill_bytes(&mut random);
+    let suffix = random.iter().map(|byte| format!("{byte:02X}")).collect::<String>();
+    let timestamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+
+    format!("PW-{timestamp}-{suffix}")
 }
