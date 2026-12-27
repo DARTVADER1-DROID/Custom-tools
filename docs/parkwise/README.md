@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 
-For the implemented operator-account creation flow, see [Registration Service](registration-service.md), which documents validation, password hashing, persistence, errors, tests, and current integration boundaries.
+For the implemented operator-account creation flow, see [Registration Service](registration-service.md), which documents validation, password hashing, persistence, errors, tests, and current integration boundaries. For vehicle entry, see [Check-in Service](check-in-service.md), which documents automatic/manual slot allocation, eligible-slot listing, atomic session creation, and tests.
 
 
 ParkWise is a single-facility parking management application for a parking facility with multiple floors. It supports the manual vehicle entry and exit process, parking-slot availability, fee calculation, and payment confirmation.
@@ -170,7 +170,7 @@ The following rules should be enforced in the database wherever possible, with a
 3. Unique `users.username`, `parking_floors.floor_number`, `vehicles.registration_number`, `parking_sessions.ticket_number`, and `payments.session_id`.
 4. Unique `(parking_slots.floor_id, parking_slots.slot_number)`.
 5. Check constraints for non-negative rates and amounts, valid grace-period values, and allowed status values.
-6. A slot must not have more than one active session at a time. Use a partial/filtered unique index on `parking_sessions(slot_id)` for active states if the database supports it. Otherwise enforce the same invariant transactionally.
+6. A slot must not have more than one active session at a time, and a vehicle must not have more than one active session. Use partial unique indexes on `parking_sessions(slot_id)` and `parking_sessions(vehicle_id)` for `ACTIVE` rows.
 7. A slot can only be allocated when its status is `AVAILABLE` and its vehicle type is compatible.
 8. Do not delete floors or slots that are referenced by historical sessions. Prefer deactivation or an unavailable status.
 9. Confirm payment and complete the session as one transaction; do not free the slot before payment confirmation succeeds.
