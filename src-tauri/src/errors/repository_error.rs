@@ -12,6 +12,10 @@ pub enum RepositoryError {
     FloorNotFound,
     #[error("The requested slot does not exist.")]
     SlotNotFound,
+    #[error("That slot number is already used on the selected floor.")]
+    DuplicateSlotNumber,
+    #[error("An occupied slot cannot be modified or deleted.")]
+    SlotOccupied,
     #[error("The requested slot is not available.")]
     SlotUnavailable,
     #[error("A floor containing occupied slots cannot be made unavailable.")]
