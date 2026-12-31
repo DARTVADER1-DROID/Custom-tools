@@ -103,7 +103,7 @@ impl FacilityAvailabilityRepository for SqliteFacilityAvailabilityRepository<'_>
             let is_occupied: bool = transaction.query_row(
                 "SELECT EXISTS(
                     SELECT 1 FROM parking_sessions
-                    WHERE slot_id = ?1 AND status = 'ACTIVE'
+                    WHERE slot_id = ?1 AND status IN ('ACTIVE', 'AWAITING_PAYMENT')
                 )",
                 params![slot_id],
                 |row| row.get(0),
