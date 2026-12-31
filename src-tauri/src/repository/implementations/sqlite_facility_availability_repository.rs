@@ -50,7 +50,7 @@ impl FacilityAvailabilityRepository for SqliteFacilityAvailabilityRepository<'_>
                     SELECT 1
                     FROM parking_sessions AS ps
                     INNER JOIN parking_slots AS s ON s.slot_id = ps.slot_id
-                    WHERE s.floor_id = ?1 AND ps.status = 'ACTIVE'
+                    WHERE s.floor_id = ?1 AND ps.status IN ('ACTIVE', 'AWAITING_PAYMENT')
                 )",
                 params![floor_id],
                 |row| row.get(0),
@@ -140,18 +140,18 @@ impl FacilityAvailabilityRepository for SqliteFacilityAvailabilityRepository<'_>
                                   AND f.is_active = 1
                                   AND NOT EXISTS (
                                       SELECT 1 FROM parking_sessions ps
-                                      WHERE ps.slot_id = s.slot_id AND ps.status = 'ACTIVE'
+                                      WHERE ps.slot_id = s.slot_id AND ps.status IN ('ACTIVE', 'AWAITING_PAYMENT')
                                   )
                              THEN 1 ELSE 0 END) AS available_slots,
                     SUM(CASE WHEN s.slot_id IS NOT NULL AND EXISTS (
                                       SELECT 1 FROM parking_sessions ps
-                                      WHERE ps.slot_id = s.slot_id AND ps.status = 'ACTIVE'
+                                      WHERE ps.slot_id = s.slot_id AND ps.status IN ('ACTIVE', 'AWAITING_PAYMENT')
                                   )
                              THEN 1 ELSE 0 END) AS occupied_slots,
                     SUM(CASE WHEN s.slot_id IS NOT NULL
                                   AND NOT EXISTS (
                                       SELECT 1 FROM parking_sessions ps
-                                      WHERE ps.slot_id = s.slot_id AND ps.status = 'ACTIVE'
+                                      WHERE ps.slot_id = s.slot_id AND ps.status IN ('ACTIVE', 'AWAITING_PAYMENT')
                                   )
                                   AND (s.status = 'UNAVAILABLE' OR f.is_active = 0)
                              THEN 1 ELSE 0 END) AS unavailable_slots
@@ -182,7 +182,7 @@ impl FacilityAvailabilityRepository for SqliteFacilityAvailabilityRepository<'_>
                     s.status = 'AVAILABLE',
                     EXISTS (
                         SELECT 1 FROM parking_sessions ps
-                        WHERE ps.slot_id = s.slot_id AND ps.status = 'ACTIVE'
+                        WHERE ps.slot_id = s.slot_id AND ps.status IN ('ACTIVE', 'AWAITING_PAYMENT')
                     ),
                     f.is_active = 1
              FROM parking_slots s
@@ -221,20 +221,20 @@ impl FacilityAvailabilityRepository for SqliteFacilityAvailabilityRepository<'_>
                  WHERE s.status = 'AVAILABLE' AND f.is_active = 1
                    AND NOT EXISTS (
                        SELECT 1 FROM parking_sessions ps
-                       WHERE ps.slot_id = s.slot_id AND ps.status = 'ACTIVE'
+                       WHERE ps.slot_id = s.slot_id AND ps.status IN ('ACTIVE', 'AWAITING_PAYMENT')
                    )),
                 (SELECT COUNT(*)
                  FROM parking_slots s
                  WHERE EXISTS (
                      SELECT 1 FROM parking_sessions ps
-                     WHERE ps.slot_id = s.slot_id AND ps.status = 'ACTIVE'
+                     WHERE ps.slot_id = s.slot_id AND ps.status IN ('ACTIVE', 'AWAITING_PAYMENT')
                  )),
                 (SELECT COUNT(*)
                  FROM parking_slots s
                  INNER JOIN parking_floors f ON f.floor_id = s.floor_id
                  WHERE NOT EXISTS (
                      SELECT 1 FROM parking_sessions ps
-                     WHERE ps.slot_id = s.slot_id AND ps.status = 'ACTIVE'
+                     WHERE ps.slot_id = s.slot_id AND ps.status IN ('ACTIVE', 'AWAITING_PAYMENT')
                  )
                    AND (s.status = 'UNAVAILABLE' OR f.is_active = 0)
                 )",
