@@ -1,7 +1,10 @@
 pub mod available_slot;
 pub mod check_in;
+pub mod facility_availability_overview;
+pub mod floor_availability;
 pub mod operator;
 pub mod parking_ticket;
 pub mod payment;
 pub mod payment_receipt;
+pub mod slot_availability;
 pub mod stored_user_credentials;
