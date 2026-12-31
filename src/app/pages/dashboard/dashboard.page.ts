@@ -1,7 +1,9 @@
 import { Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 @Component({
   standalone: true,
+  imports: [RouterLink],
   selector: 'pw-dashboard-page',
   templateUrl: './dashboard.page.html',
   styleUrl: './dashboard.page.css'
