@@ -217,11 +217,14 @@ fn duplicate_confirmation_is_rejected() {
 fn duplicate_transaction_reference_across_sessions_is_rejected() {
     let mut connection = setup_database();
     let first = create_awaiting_session(&connection, "TN10AA1007", 2500);
-    let second = create_awaiting_session(&connection, "TN10AA1008", 2500);
 
     service(&mut connection)
         .confirm_payment(upi_request(first, 2500, "UPI-SHARED-REF"), &operator())
         .unwrap();
+
+    // The first session is now COMPLETED and has released its slot, so the
+    // second session can validly reuse slot 1 under the occupancy constraint.
+    let second = create_awaiting_session(&connection, "TN10AA1008", 2500);
 
     let result = service(&mut connection)
         .confirm_payment(upi_request(second, 2500, "UPI-SHARED-REF"), &operator());
