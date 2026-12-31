@@ -8,10 +8,16 @@ pub enum RepositoryError {
     DuplicateUsername,
     #[error("The vehicle already has an active parking session.")]
     VehicleAlreadyParked,
+    #[error("The requested floor does not exist.")]
+    FloorNotFound,
     #[error("The requested slot does not exist.")]
     SlotNotFound,
     #[error("The requested slot is not available.")]
     SlotUnavailable,
+    #[error("A floor containing occupied slots cannot be made unavailable.")]
+    FloorHasOccupiedSlots,
+    #[error("An occupied slot cannot be made unavailable.")]
+    SlotIsOccupied,
     #[error("The requested slot is incompatible with the vehicle.")]
     IncompatibleVehicleType,
     #[error("The vehicle type does not match its existing vehicle record.")]
