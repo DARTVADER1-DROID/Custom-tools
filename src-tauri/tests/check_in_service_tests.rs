@@ -267,3 +267,32 @@ fn successful_check_in_persists_operator_slot_vehicle_and_rate_snapshot() {
     assert_eq!(persisted.4, "ACTIVE");
     assert!(persisted.0 > 0);
 }
+
+#[test]
+fn awaiting_payment_session_keeps_slot_unavailable_and_vehicle_parked() {
+    let mut connection = setup_database();
+    connection.execute(
+        "INSERT INTO vehicles (registration_number, vehicle_type)
+         VALUES ('TN10AA1234', 'CAR')",
+        [],
+    ).unwrap();
+    connection.execute(
+        "INSERT INTO parking_sessions (
+            ticket_number, vehicle_id, slot_id, registered_by_user_id,
+            entry_time, exit_time, total_amount_paise,
+            hourly_rate_snapshot_paise, status
+         ) VALUES ('PW-AWAITING-1', 1, 1, 1, 100, 200, 6000, 6000, 'AWAITING_PAYMENT')",
+        [],
+    ).unwrap();
+
+    let slots = service(&mut connection).get_available_slots("car").unwrap();
+    assert!(!slots.iter().any(|slot| slot.slot_id == 1));
+
+    let result = service(&mut connection)
+        .check_in(request("TN11BB1234", SlotSelection::Manual { slot_id: 1 }), &operator());
+    assert!(matches!(result, Err(CheckInError::SlotUnavailable)));
+
+    let result = service(&mut connection)
+        .check_in(request("TN10AA1234", SlotSelection::Manual { slot_id: 2 }), &operator());
+    assert!(matches!(result, Err(CheckInError::VehicleAlreadyParked)));
+}
