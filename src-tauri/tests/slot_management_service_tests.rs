@@ -161,7 +161,7 @@ fn rejects_deleting_an_occupied_slot() {
 }
 
 #[test]
-fn deletes_unoccupied_slot_but_preserves_historical_references() {
+fn deletes_unoccupied_slot_without_session_references() {
     let mut connection = setup_database();
     service(&mut connection).delete_slot(2).unwrap();
     let count: i64 = connection.query_row(
