@@ -1,4 +1,4 @@
-name: ParkWise Rust Tests
+name: ParkWise Build and Tests
 
 on:
   push:
@@ -10,6 +10,11 @@ on:
       - parkwise
     paths:
       - "src-tauri/**"
+      - "src/**"
+      - "angular.json"
+      - "tsconfig*.json"
+      - "package.json"
+      - "package-lock.json"
       - ".github/workflows/parkwise-rust-tests.yml"
 
 permissions:
@@ -39,6 +44,18 @@ jobs:
             libssl-dev \
             librsvg2-dev \
             libwebkit2gtk-4.1-dev
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install frontend dependencies
+        run: npm install
+
+      - name: Build Angular frontend
+        run: npm run build
 
       - name: Install stable Rust
         uses: dtolnay/rust-toolchain@stable
