@@ -1,8 +1,30 @@
+use std::path::Path;
+use std::sync::Mutex;
 use std::time::Duration;
 
 use rusqlite::Connection;
 
 use crate::errors::repository_error::RepositoryError;
+
+/// Shared database connection for the single local ParkWise application process.
+/// The mutex serializes access because rusqlite::Connection is Send but not Sync.
+pub struct DatabaseState {
+    pub connection: Mutex<Connection>,
+}
+
+impl DatabaseState {
+    pub fn new(connection: Connection) -> Self {
+        Self { connection: Mutex::new(connection) }
+    }
+}
+
+/// Opens the persistent database at the supplied application-data path and
+/// applies the idempotent schema initialization before returning the connection.
+pub fn open_database(path: impl AsRef<Path>) -> Result<Connection, RepositoryError> {
+    let connection = Connection::open(path).map_err(RepositoryError::DatabaseFailure)?;
+    initialize_database(&connection)?;
+    Ok(connection)
+}
 
 /// Configures SQLite and creates the initial ParkWise persistence schema.
 /// The hourly tariff is deliberately not seeded.
@@ -71,10 +93,16 @@ pub fn initialize_database(connection: &Connection) -> Result<(), RepositoryErro
             FOREIGN KEY (registered_by_user_id) REFERENCES users(user_id) ON UPDATE RESTRICT ON DELETE RESTRICT
         );
 
-        CREATE UNIQUE INDEX IF NOT EXISTS unique_active_session_per_slot
-            ON parking_sessions(slot_id) WHERE status = 'ACTIVE';
-        CREATE UNIQUE INDEX IF NOT EXISTS unique_active_session_per_vehicle
-            ON parking_sessions(vehicle_id) WHERE status = 'ACTIVE';
+        -- Recreate these indexes so existing installations are upgraded from
+        -- ACTIVE-only occupancy to ACTIVE + AWAITING_PAYMENT occupancy.
+        DROP INDEX IF EXISTS unique_active_session_per_slot;
+        DROP INDEX IF EXISTS unique_active_session_per_vehicle;
+        CREATE UNIQUE INDEX unique_active_session_per_slot
+            ON parking_sessions(slot_id)
+            WHERE status IN ('ACTIVE', 'AWAITING_PAYMENT');
+        CREATE UNIQUE INDEX unique_active_session_per_vehicle
+            ON parking_sessions(vehicle_id)
+            WHERE status IN ('ACTIVE', 'AWAITING_PAYMENT');
 
         CREATE TABLE IF NOT EXISTS payments (
             payment_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -114,4 +142,46 @@ pub fn initialize_database(connection: &Connection) -> Result<(), RepositoryErro
     ).map_err(RepositoryError::DatabaseFailure)?;
 
     Ok(())
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn initialization_is_idempotent_and_keeps_existing_records() {
+        let connection = Connection::open_in_memory().unwrap();
+
+        initialize_database(&connection).unwrap();
+        connection.execute(
+            "INSERT INTO users (username, password_hash) VALUES ('operator', 'test-hash')",
+            [],
+        ).unwrap();
+
+        initialize_database(&connection).unwrap();
+
+        let count: i64 = connection.query_row(
+            "SELECT COUNT(*) FROM users WHERE username = 'operator'",
+            [],
+            |row| row.get(0),
+        ).unwrap();
+        assert_eq!(count, 1);
+    }
+
+    #[test]
+    fn active_and_awaiting_payment_sessions_share_slot_uniqueness_constraint() {
+        let connection = Connection::open_in_memory().unwrap();
+        initialize_database(&connection).unwrap();
+
+        // The schema's partial unique index must cover both occupied statuses.
+        let index_sql: String = connection.query_row(
+            "SELECT sql FROM sqlite_master WHERE type = 'index' AND name = 'unique_active_session_per_slot'",
+            [],
+            |row| row.get(0),
+        ).unwrap();
+
+        assert!(index_sql.contains("'ACTIVE'"));
+        assert!(index_sql.contains("'AWAITING_PAYMENT'"));
+    }
 }
