@@ -36,7 +36,7 @@ impl CheckInRepository for SqliteCheckInRepository<'_> {
                    SELECT 1
                    FROM parking_sessions AS ps
                    WHERE ps.slot_id = s.slot_id
-                     AND ps.status = 'ACTIVE'
+                     AND ps.status IN ('ACTIVE', 'AWAITING_PAYMENT')
                )
              ORDER BY f.floor_number ASC, s.slot_number COLLATE NOCASE ASC",
         ).map_err(RepositoryError::DatabaseFailure)?;
@@ -87,7 +87,7 @@ impl CheckInRepository for SqliteCheckInRepository<'_> {
             "SELECT status = 'AVAILABLE'
                     AND NOT EXISTS (
                         SELECT 1 FROM parking_sessions
-                        WHERE slot_id = ?1 AND status = 'ACTIVE'
+                        WHERE slot_id = ?1 AND status IN ('ACTIVE', 'AWAITING_PAYMENT')
                     )
              FROM parking_slots
              WHERE slot_id = ?1",
@@ -115,7 +115,7 @@ impl CheckInRepository for SqliteCheckInRepository<'_> {
             let already_parked: bool = transaction.query_row(
                 "SELECT EXISTS(
                     SELECT 1 FROM parking_sessions
-                    WHERE vehicle_id = ?1 AND status = 'ACTIVE'
+                    WHERE vehicle_id = ?1 AND status IN ('ACTIVE', 'AWAITING_PAYMENT')
                 )",
                 params![vehicle_id],
                 |row| row.get(0),
