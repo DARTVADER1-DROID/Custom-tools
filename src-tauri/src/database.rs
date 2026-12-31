@@ -91,6 +91,39 @@ pub fn initialize_database(
             CREATE UNIQUE INDEX IF NOT EXISTS unique_active_session_per_vehicle
                 ON parking_sessions(vehicle_id)
                 WHERE status = 'ACTIVE';
+
+            CREATE TABLE IF NOT EXISTS payments (
+                payment_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                session_id INTEGER NOT NULL UNIQUE,
+                amount_paise INTEGER NOT NULL CHECK (amount_paise >= 0),
+                payment_method TEXT NOT NULL
+                    CHECK (payment_method IN ('UPI', 'NO_PAYMENT_REQUIRED')),
+                transaction_reference TEXT,
+                verified_by_user_id INTEGER NOT NULL,
+                verified_at INTEGER NOT NULL,
+                FOREIGN KEY (session_id) REFERENCES parking_sessions(session_id)
+                    ON UPDATE RESTRICT ON DELETE RESTRICT,
+                FOREIGN KEY (verified_by_user_id) REFERENCES users(user_id)
+                    ON UPDATE RESTRICT ON DELETE RESTRICT,
+                CHECK (
+                    (
+                        payment_method = 'UPI'
+                        AND amount_paise > 0
+                        AND transaction_reference IS NOT NULL
+                        AND length(trim(transaction_reference)) > 0
+                    )
+                    OR
+                    (
+                        payment_method = 'NO_PAYMENT_REQUIRED'
+                        AND amount_paise = 0
+                        AND transaction_reference IS NULL
+                    )
+                )
+            );
+
+            CREATE UNIQUE INDEX IF NOT EXISTS unique_payment_transaction_reference
+                ON payments(transaction_reference)
+                WHERE transaction_reference IS NOT NULL;
             ",
         )
         .map_err(RepositoryError::DatabaseFailure)?;

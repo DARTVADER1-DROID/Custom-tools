@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   registration-tests:
-    name: Registration integration tests
+    name: ParkWise integration tests
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -103,6 +103,9 @@ jobs:
 
       - name: Run check-in integration tests
         run: cargo test --manifest-path src-tauri/Cargo.toml --test check_in_service_tests -- --nocapture
+
+      - name: Run payment integration tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml --test payment_service_tests -- --nocapture
 
       - name: Run complete Rust test suite
         run: cargo test --manifest-path src-tauri/Cargo.toml

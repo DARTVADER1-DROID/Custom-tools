@@ -20,4 +20,14 @@ pub enum RepositoryError {
     InactiveFloor,
     #[error("The parking tariff is not configured.")]
     TariffNotConfigured,
+    #[error("Parking session does not exist.")]
+    SessionNotFound,
+    #[error("Parking session is not awaiting payment.")]
+    SessionNotAwaitingPayment,
+    #[error("Payment has already been recorded.")]
+    PaymentAlreadyRecorded,
+    #[error("Payment amount does not match the parking fee.")]
+    PaymentAmountMismatch,
+    #[error("UPI transaction reference has already been used.")]
+    DuplicateTransactionReference,
 }
