@@ -189,3 +189,22 @@ fn lists_all_slots_and_filters_by_floor() {
     assert!(first_floor.iter().all(|slot| slot.floor_id == 1));
     assert!(matches!(slot_service.list_slots(Some(999)), Err(SlotManagementError::FloorNotFound)));
 }
+
+#[test]
+fn awaiting_payment_session_prevents_slot_update_and_deletion() {
+    let mut connection = setup_database();
+    occupy_first_slot(&connection);
+    connection.execute(
+        "UPDATE parking_sessions SET status = 'AWAITING_PAYMENT',
+                exit_time = 200, total_amount_paise = 6000
+         WHERE slot_id = 1",
+        [],
+    ).unwrap();
+
+    let update = service(&mut connection)
+        .update_slot(1, update_slot(2, "F1-99", "CAR"));
+    assert!(matches!(update, Err(SlotManagementError::SlotOccupied)));
+
+    let delete = service(&mut connection).delete_slot(1);
+    assert!(matches!(delete, Err(SlotManagementError::SlotOccupied)));
+}
