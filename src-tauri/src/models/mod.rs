@@ -7,4 +7,5 @@ pub mod parking_ticket;
 pub mod payment;
 pub mod payment_receipt;
 pub mod slot_availability;
+pub mod slot_management;
 pub mod stored_user_credentials;
