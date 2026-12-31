@@ -6,3 +6,4 @@ pub mod payment_error;
 pub mod registration_error;
 pub mod repository_error;
 pub mod session_error;
+pub mod slot_management_error;
