@@ -211,3 +211,38 @@ fn no_audit_entry_is_created_for_rejected_change() {
     ).unwrap();
     assert_eq!(audit_count, 0);
 }
+
+#[test]
+fn awaiting_payment_session_counts_as_occupied_and_blocks_unavailability() {
+    let mut connection = setup_database();
+    connection.execute(
+        "INSERT INTO vehicles (registration_number, vehicle_type)
+         VALUES ('TN01AA0001', 'CAR')",
+        [],
+    ).unwrap();
+    connection.execute(
+        "INSERT INTO parking_sessions (
+            ticket_number, vehicle_id, slot_id, registered_by_user_id,
+            entry_time, exit_time, total_amount_paise,
+            hourly_rate_snapshot_paise, status
+         ) VALUES ('PW-AWAITING-2', 1, 1, 1, 100, 200, 6000, 6000, 'AWAITING_PAYMENT')",
+        [],
+    ).unwrap();
+
+    let mut availability = service(&mut connection);
+    assert!(matches!(
+        availability.set_slot_availability(1, false, &operator(), None),
+        Err(FacilityAvailabilityError::SlotIsOccupied)
+    ));
+    assert!(matches!(
+        availability.set_floor_availability(1, false, &operator(), None),
+        Err(FacilityAvailabilityError::FloorHasOccupiedSlots)
+    ));
+
+    let slot = availability.get_slot_availability(1).unwrap();
+    assert!(slot.is_occupied);
+    let floor = availability.get_floor_availability(1).unwrap();
+    assert_eq!(floor.occupied_slots, 1);
+    let overview = availability.get_facility_availability_overview().unwrap();
+    assert_eq!(overview.occupied_slots, 1);
+}
