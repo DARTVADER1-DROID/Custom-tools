@@ -1,0 +1,26 @@
+<div class="page-heading">
+  <div><div class="eyebrow">OPERATIONS CENTER</div><h1>Good day, Operator</h1><p>Here’s your parking facility at a glance.</p></div>
+  <div class="date-chip"><span class="date-icon">◷</span> Live workspace</div>
+</div>
+<div class="metrics-grid">
+  @for (metric of metrics; track metric.label) {
+    <article class="metric-card">
+      <div class="metric-top"><span>{{ metric.label }}</span><span class="metric-icon">{{ metric.icon }}</span></div>
+      <div class="metric-value">{{ metric.value }}</div>
+      <p>{{ metric.note }}</p>
+    </article>
+  }
+</div>
+<div class="section-grid">
+  <section class="panel activity-panel">
+    <div class="panel-heading"><div><h2>Facility overview</h2><p>Operational status of your parking facility</p></div><span class="pending-tag">Awaiting backend connection</span></div>
+    <div class="empty-state"><div class="empty-illustration">▤</div><strong>Your facility data will appear here</strong><p>Once the typed Tauri commands are connected, this area will show floor, slot and occupancy information from SQLite.</p></div>
+  </section>
+  <section class="panel quick-panel">
+    <div class="panel-heading"><div><h2>Quick actions</h2><p>Common operator workflows</p></div></div>
+    <a routerLink="/check-in" class="quick-action"><span class="action-symbol entry">↘</span><span><strong>Register vehicle entry</strong><small>Assign a parking slot</small></span><span class="action-arrow">→</span></a>
+    <a routerLink="/checkout" class="quick-action"><span class="action-symbol exit">↗</span><span><strong>Process vehicle exit</strong><small>Checkout and payment</small></span><span class="action-arrow">→</span></a>
+    <a routerLink="/floors" class="quick-action"><span class="action-symbol floor">▤</span><span><strong>Manage floors</strong><small>Configure facility levels</small></span><span class="action-arrow">→</span></a>
+  </section>
+</div>
+<div class="notice"><span class="notice-icon">i</span><div><strong>Backend integration is the next implementation step</strong><p>The current Rust services remain the source of truth. The interface is deliberately showing unavailable metrics instead of fabricated sample data.</p></div></div>
