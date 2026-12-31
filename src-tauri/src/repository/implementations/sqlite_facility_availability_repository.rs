@@ -63,7 +63,7 @@ impl FacilityAvailabilityRepository for SqliteFacilityAvailabilityRepository<'_>
 
         transaction.execute(
             "UPDATE parking_floors SET is_active = ?1 WHERE floor_id = ?2",
-            params![i64::from(is_available), floor_id],
+            params![if is_available { 1_i64 } else { 0_i64 }, floor_id],
         ).map_err(RepositoryError::DatabaseFailure)?;
 
         transaction.execute(
