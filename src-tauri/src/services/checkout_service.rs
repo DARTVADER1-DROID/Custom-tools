@@ -38,15 +38,10 @@ impl<R: CheckoutRepository> CheckoutService<R> {
 }
 
 fn normalize_registration_number(value: &str) -> Result<String, CheckoutError> {
-    let normalized = value.chars()
-        .filter(|c| !c.is_whitespace() && *c != '-')
-        .collect::<String>()
-        .to_ascii_uppercase();
-    if normalized.is_empty() || normalized.len() > 20
-        || !normalized.chars().all(|c| c.is_ascii_alphanumeric()) {
-        return Err(CheckoutError::InvalidRegistrationNumber);
-    }
-    Ok(normalized)
+    // Keep registration normalization identical to check-in so a vehicle
+    // entered with a hyphen can always be found again at checkout.
+    crate::domain::rules::check_in_rules::normalize_registration_number(value)
+        .map_err(|_| CheckoutError::InvalidRegistrationNumber)
 }
 
 fn calculate_fee(entry: i64, exit: i64, hourly_rate: i64, grace_minutes: i64) -> Result<(i64,i64,i64,i64), CheckoutError> {
