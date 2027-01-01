@@ -14,10 +14,7 @@ pub enum ParkingFeeError {
 }
 
 /// Calculates the fee using the tariff snapshot captured at check-in.
-///
-/// Grace time is deducted before rounding billable time up to a whole hour.
-/// Wide intermediate arithmetic prevents overflow while converting a large
-/// grace period or multiplying the hourly rate.
+/// Grace time is deducted before billable time is rounded up to a whole hour.
 pub fn calculate_parking_fee(
     entry_time_unix: i64,
     exit_time_unix: i64,
@@ -27,7 +24,6 @@ pub fn calculate_parking_fee(
     if entry_time_unix < 0 || exit_time_unix < entry_time_unix {
         return Err(ParkingFeeError::InvalidTimeRange);
     }
-
     if hourly_rate_paise <= 0 || grace_period_minutes < 0 {
         return Err(ParkingFeeError::InvalidTariff);
     }
@@ -35,12 +31,10 @@ pub fn calculate_parking_fee(
     let duration_seconds = exit_time_unix
         .checked_sub(entry_time_unix)
         .ok_or(ParkingFeeError::InvalidTimeRange)?;
-
     let grace_seconds = u128::try_from(grace_period_minutes)
         .map_err(|_| ParkingFeeError::InvalidTariff)?
         .checked_mul(60)
         .ok_or(ParkingFeeError::AmountOverflow)?;
-
     let duration = u128::try_from(duration_seconds)
         .map_err(|_| ParkingFeeError::InvalidTimeRange)?;
     let billable = duration.saturating_sub(grace_seconds);
@@ -54,7 +48,7 @@ pub fn calculate_parking_fee(
         });
     }
 
-    let billable_hours = billable / 3_600 + u128::from(billable % 3_600 != 0);
+    let billable_hours = billable / 3_600 + if billable % 3_600 == 0 { 0 } else { 1 };
     let amount = u128::try_from(hourly_rate_paise)
         .map_err(|_| ParkingFeeError::InvalidTariff)?
         .checked_mul(billable_hours)
