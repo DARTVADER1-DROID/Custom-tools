@@ -26,7 +26,7 @@ fn calculate_fee(entry: i64, exit: i64, hourly_rate: i64, grace_minutes: i64) ->
  if entry < 0 || exit < entry { return Err(CheckoutError::InvalidTimeRange); }
  if hourly_rate <= 0 || grace_minutes < 0 { return Err(CheckoutError::InvalidTariffSnapshot); }
  let duration = exit.checked_sub(entry).ok_or(CheckoutError::InvalidTimeRange)?;
- let grace_seconds = grace_minutes.checked_mul(60).ok_or(CheckoutError::AmountOverflow)?;
+ let grace_seconds = grace_minutes.saturating_mul(60);
  let billable_seconds = duration.saturating_sub(grace_seconds);
  if billable_seconds == 0 { return Ok((duration, 0, 0, 0)); }
  let billable_hours = billable_seconds / 3600 + if billable_seconds % 3600 != 0 { 1 } else { 0 };

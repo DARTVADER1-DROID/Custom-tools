@@ -26,7 +26,7 @@ impl<'a> SqliteCheckoutRepository<'a> {
         let (session_id,ticket_number,registration_number,floor_name,slot_number,entry,exit,rate,grace,amount) =
             row.ok_or(RepositoryError::SessionNotAwaitingPayment)?;
         let duration = exit.checked_sub(entry).filter(|v| *v >= 0).ok_or(RepositoryError::InvalidCheckoutTime)?;
-        let grace_seconds = grace.checked_mul(60).ok_or(RepositoryError::CheckoutAmountOverflow)?;
+        let grace_seconds = grace.saturating_mul(60);
         let billable_seconds = duration.saturating_sub(grace_seconds);
         let billable_hours = billable_seconds / 3600 + if billable_seconds % 3600 == 0 { 0 } else { 1 };
         Ok(CheckoutQuote {
