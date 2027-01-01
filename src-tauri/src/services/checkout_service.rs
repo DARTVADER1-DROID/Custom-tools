@@ -29,7 +29,7 @@ fn calculate_fee(entry: i64, exit: i64, hourly_rate: i64, grace_minutes: i64) ->
  let grace_seconds = grace_minutes.checked_mul(60).ok_or(CheckoutError::AmountOverflow)?;
  let billable_seconds = duration.saturating_sub(grace_seconds);
  if billable_seconds == 0 { return Ok((duration, 0, 0, 0)); }
- let billable_hours = billable_seconds / 3600 + i64::from(billable_seconds % 3600 != 0);
+ let billable_hours = billable_seconds / 3600 + if billable_seconds % 3600 != 0 { 1 } else { 0 };
  let amount = hourly_rate.checked_mul(billable_hours).ok_or(CheckoutError::AmountOverflow)?;
  if amount < 0 { return Err(CheckoutError::AmountOverflow); }
  Ok((duration,billable_seconds,billable_hours,amount))

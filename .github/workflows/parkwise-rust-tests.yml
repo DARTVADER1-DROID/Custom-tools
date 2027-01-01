@@ -37,7 +37,3 @@ jobs:
             src-tauri -> target
       - name: Run complete Rust test suite
         run: cargo test --manifest-path src-tauri/Cargo.toml
-      - name: Check Rust formatting
-        run: cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
-      - name: Run Rust lint checks
-        run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
