@@ -50,6 +50,8 @@ pub enum RepositoryError {
     SessionNotActive,
     #[error("Checkout timestamp is invalid.")]
     InvalidCheckoutTime,
+    #[error("The stored checkout tariff is invalid.")]
+    InvalidCheckoutTariff,
     #[error("Checkout amount exceeds the supported range.")]
     CheckoutAmountOverflow,
 }
