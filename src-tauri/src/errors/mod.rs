@@ -1,0 +1,12 @@
+pub mod check_in_error;
+pub mod facility_availability_error;
+pub mod floor_management_error;
+pub mod login_error;
+pub mod password_error;
+pub mod payment_error;
+pub mod parking_settings_error;
+pub mod checkout_error;
+pub mod registration_error;
+pub mod repository_error;
+pub mod session_error;
+pub mod slot_management_error;

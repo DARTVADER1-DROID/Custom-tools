@@ -1,0 +1,15 @@
+<div class="page-heading"><div><div class="eyebrow">OPERATIONS CENTER</div><h1>Facility overview</h1><p>Live availability from your local ParkWise database.</p></div><button class="secondary" (click)="refresh()">↻ Refresh</button></div>
+@if(error()){<div class="error">{{error()}}</div>}
+@if(loading()){<div class="loading">Loading facility data…</div>}@else if(overview();as o){
+<div class="metrics-grid"><article class="metric-card"><div class="metric-top">Total floors<span class="metric-icon">▤</span></div><div class="metric-value">{{o.total_floors}}</div><p>{{o.active_floors}} active · {{o.inactive_floors}} unavailable</p></article>
+<article class="metric-card"><div class="metric-top">Total parking slots<span class="metric-icon">▦</span></div><div class="metric-value">{{o.total_slots}}</div><p>Configured across all floors</p></article>
+<article class="metric-card"><div class="metric-top">Available spaces<span class="metric-icon">◫</span></div><div class="metric-value">{{o.usable_slots}}</div><p>Usable and not currently occupied</p></article>
+<article class="metric-card"><div class="metric-top">Occupied spaces<span class="metric-icon">◉</span></div><div class="metric-value">{{o.occupied_slots}}</div><p>Includes vehicles awaiting payment</p></article></div>
+<div class="section-grid"><section class="panel"><div class="panel-heading"><div><h2>Facility capacity</h2><p>Current slot distribution</p></div><a routerLink="/facility" class="inline-link">Manage availability →</a></div>
+<div class="capacity-bar"><span [style.width.%]="o.total_slots ? o.occupied_slots/o.total_slots*100 : 0"></span></div><div class="capacity-legend"><span><i class="occupied-dot"></i>Occupied <strong>{{o.occupied_slots}}</strong></span><span><i class="available-dot"></i>Available <strong>{{o.usable_slots}}</strong></span><span><i class="unavailable-dot"></i>Unavailable <strong>{{o.unavailable_slots}}</strong></span></div>
+@if(!o.total_floors){<div class="empty-inline">Your facility is empty. Create a floor and add parking slots to start operating.</div>}</section>
+<section class="panel quick-panel"><div class="panel-heading"><div><h2>Quick actions</h2><p>Common operator workflows</p></div></div>
+<a routerLink="/check-in" class="quick-action"><span class="action-symbol entry">↘</span><span><strong>Register vehicle entry</strong><small>Assign an available parking slot</small></span><span class="action-arrow">→</span></a>
+<a routerLink="/floors" class="quick-action"><span class="action-symbol floor">▤</span><span><strong>Manage floors</strong><small>Configure facility levels</small></span><span class="action-arrow">→</span></a>
+<a routerLink="/slots" class="quick-action"><span class="action-symbol slot">▦</span><span><strong>Manage parking slots</strong><small>Set slot number and vehicle type</small></span><span class="action-arrow">→</span></a></section></div>
+}@else{<div class="empty-inline">No facility summary is available.</div>}

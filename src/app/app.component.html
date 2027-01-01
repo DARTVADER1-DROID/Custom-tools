@@ -1,0 +1,32 @@
+@if (checkingSession()) {
+  <main class="startup"><div class="startup-mark">P</div><strong>Starting ParkWise</strong><span>Opening your local parking workspace…</span></main>
+} @else if (!operator()) {
+  <pw-login-page (authenticated)="onAuthenticated($event)" />
+  @if (sessionError()) { <div class="session-error">{{sessionError()}}</div> }
+} @else {
+<div class="app-shell" [class.sidebar-collapsed]="sidebarCollapsed()">
+  <aside class="sidebar">
+    <a class="brand" routerLink="/" aria-label="ParkWise home"><span class="brand-mark">P</span><span class="brand-copy"><strong>ParkWise</strong><small>Parking operations</small></span></a>
+    <div class="nav-label">WORKSPACE</div>
+    <nav class="navigation" aria-label="Main navigation">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"><span class="nav-icon">▦</span><span class="nav-text">Overview</span></a>
+      <a routerLink="/check-in" routerLinkActive="active"><span class="nav-icon">↘</span><span class="nav-text">Vehicle entry</span></a>
+      <a routerLink="/checkout" routerLinkActive="active"><span class="nav-icon">↗</span><span class="nav-text">Vehicle exit</span></a>
+    </nav>
+    <div class="nav-label management-label">MANAGEMENT</div>
+    <nav class="navigation" aria-label="Facility management">
+      <a routerLink="/floors" routerLinkActive="active"><span class="nav-icon">▤</span><span class="nav-text">Floors</span></a>
+      <a routerLink="/slots" routerLinkActive="active"><span class="nav-icon">▦</span><span class="nav-text">Parking slots</span></a>
+      <a routerLink="/facility" routerLinkActive="active"><span class="nav-icon">◉</span><span class="nav-text">Availability</span></a>
+      <a routerLink="/settings" routerLinkActive="active"><span class="nav-icon">⚙</span><span class="nav-text">Pricing settings</span></a>
+    </nav>
+    <div class="sidebar-footer"><span class="status-dot"></span><span class="nav-text">Local database</span><small class="nav-text">Data stays on this device</small></div>
+  </aside>
+  <main class="main-area">
+    <header class="topbar"><div class="topbar-left"><button class="icon-button menu-button" type="button" (click)="toggleSidebar()" aria-label="Toggle navigation">☰</button><div class="breadcrumb">ParkWise <span>/</span> <strong>Workspace</strong></div></div>
+      <div class="topbar-right"><span class="operator-name">{{operator()?.username}}</span><span class="environment-pill"><span></span> LOCAL DESKTOP</span><button class="secondary logout-button" (click)="logout()">Sign out</button></div>
+    </header>
+    <section class="page-content"><router-outlet /></section>
+  </main>
+</div>
+}

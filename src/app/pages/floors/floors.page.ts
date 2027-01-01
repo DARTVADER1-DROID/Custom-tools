@@ -1,0 +1,21 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Floor, ParkWiseApi } from '../../core/backend/parkwise-api.service';
+
+@Component({standalone:true,selector:'pw-floors-page',imports:[FormsModule],template:`
+<div class="page-heading"><div><div class="eyebrow">FACILITY CONFIGURATION</div><h1>Floor management</h1><p>Create and maintain the floors in your parking facility.</p></div><button class="primary" (click)="startCreate()">＋ Add floor</button></div>
+<section class="panel form-panel"><div class="panel-title"><h2>{{editingId() ? 'Edit floor' : 'New floor'}}</h2><p>Floor number 0 can be used for the ground floor.</p></div>
+<form class="form-grid" (ngSubmit)="save()"><label>Floor name<input name="name" [(ngModel)]="name" required maxlength="60" placeholder="e.g. Ground floor"></label><label>Floor number<input name="number" [(ngModel)]="number" type="number" min="0" step="1" required></label><div class="form-actions"><button class="primary" [disabled]="busy()">{{busy()?'Saving…':'Save floor'}}</button>@if(editingId()){<button type="button" class="secondary" (click)="startCreate()">Cancel</button>}</div></form>
+@if(error()){<div class="error">{{error()}}</div>}</section>
+<section class="panel"><div class="panel-title"><h2>Configured floors</h2><p>{{floors().length}} floor(s) registered</p></div>
+@if(loading()){<div class="loading">Loading floors…</div>}@else if(!floors().length){<div class="empty">No floors yet. Add your first floor to begin configuring parking slots.</div>}@else{<div class="table-wrap"><table><thead><tr><th>Floor</th><th>Number</th><th>Availability</th><th class="right">Actions</th></tr></thead><tbody>@for(floor of floors();track floor.floor_id){<tr><td><strong>{{floor.floor_name}}</strong></td><td>{{floor.floor_number}}</td><td><span class="status" [class.good]="floor.is_active">{{floor.is_active?'Available':'Unavailable'}}</span></td><td class="right"><button class="small secondary" (click)="edit(floor)">Edit</button><button class="small danger" (click)="remove(floor)">Delete</button></td></tr>}</tbody></table></div>}</section>
+`,styles:[`.form-panel{margin-bottom:18px}.form-grid{display:grid;grid-template-columns:1.4fr .7fr auto;gap:14px;align-items:end}label{display:grid;gap:7px;font-size:11px;font-weight:650;color:#4b5a70}input{height:40px;border:1px solid var(--line);border-radius:7px;padding:0 11px;min-width:0}.form-actions{display:flex;gap:8px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:480px}th,td{text-align:left;padding:13px 10px;border-bottom:1px solid #edf0f4;font-size:11px}th{font-size:9px;letter-spacing:.7px;color:#8793a4;text-transform:uppercase}td{color:#526176}.right{text-align:right}.small{margin-left:7px;padding:6px 9px;font-size:10px}.status{background:#fff2e9;color:#b87539;padding:5px 8px;border-radius:20px;font-size:9px}.status.good{background:#e9f6ef;color:#27875f}.empty,.loading{padding:38px;text-align:center;color:#8a96a6;font-size:12px}.error{margin-top:12px}` ]})
+export class FloorsPage implements OnInit {
+ private readonly api=inject(ParkWiseApi); readonly floors=signal<Floor[]>([]); readonly loading=signal(true); readonly busy=signal(false); readonly error=signal(''); readonly editingId=signal<number|null>(null); name=''; number=0;
+ ngOnInit(){void this.load();}
+ async load(){this.loading.set(true);try{this.floors.set(await this.api.listFloors());}catch(e){this.error.set(String(e));}finally{this.loading.set(false);}}
+ startCreate(){this.editingId.set(null);this.name='';this.number=0;this.error.set('');}
+ edit(f:Floor){this.editingId.set(f.floor_id);this.name=f.floor_name;this.number=f.floor_number;this.error.set('');}
+ async save(){this.busy.set(true);this.error.set('');try{const id=this.editingId();if(id)await this.api.updateFloor(id,this.name,this.number);else await this.api.createFloor(this.name,this.number);this.startCreate();await this.load();}catch(e){this.error.set(String(e));}finally{this.busy.set(false);}}
+ async remove(f:Floor){if(!confirm(`Delete ${f.floor_name}? Floors containing slots cannot be deleted.`))return;try{await this.api.deleteFloor(f.floor_id);await this.load();}catch(e){this.error.set(String(e));}}
+}

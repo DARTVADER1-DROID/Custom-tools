@@ -1,0 +1,38 @@
+name: ParkWise Build and Tests
+on:
+  push:
+    branches: [parkwise]
+  pull_request:
+    branches: [main, parkwise]
+    paths: ["src-tauri/**", "src/**", "angular.json", "tsconfig*.json", "package.json", "package-lock.json", ".github/workflows/**"]
+permissions:
+  contents: read
+concurrency:
+  group: parkwise-ci-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  test:
+    name: ParkWise frontend and Rust validation
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Tauri Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes build-essential curl wget file libxdo-dev libssl-dev librsvg2-dev libwebkit2gtk-4.1-dev
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install frontend dependencies
+        run: npm install
+      - name: Build Angular frontend
+        run: npm run build
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            src-tauri -> target
+      - name: Run complete Rust test suite
+        run: cargo test --manifest-path src-tauri/Cargo.toml
