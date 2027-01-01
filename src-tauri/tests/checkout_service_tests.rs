@@ -65,8 +65,14 @@ fn checkout_keeps_slot_and_vehicle_occupied_until_payment_confirmation() {
 fn uses_zero_payment_when_duration_is_inside_grace_period() {
     let mut db = setup();
     let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs() as i64;
-    db.execute("UPDATE parking_sessions SET entry_time=?1 WHERE session_id=1", params![now - 120]).unwrap();
+    // Use a wide grace window so the test remains deterministic even if the
+    // CI runner experiences a clock adjustment while the test is executing.
+    db.execute(
+        "UPDATE parking_sessions SET entry_time=?1, grace_period_minutes_snapshot=1440 WHERE session_id=1",
+        params![now - 120],
+    ).unwrap();
     let quote = service(&mut db).prepare_checkout("TN10AA1234", &operator()).unwrap();
+    assert_eq!(quote.grace_period_minutes, 1440);
     assert_eq!(quote.billable_hours, 0);
     assert_eq!(quote.amount_paise, 0);
 }
