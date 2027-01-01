@@ -1,127 +1,43 @@
 name: ParkWise Build and Tests
-
 on:
   push:
-    branches:
-      - parkwise
+    branches: [parkwise]
   pull_request:
-    branches:
-      - main
-      - parkwise
-    paths:
-      - "src-tauri/**"
-      - "src/**"
-      - "angular.json"
-      - "tsconfig*.json"
-      - "package.json"
-      - "package-lock.json"
-      - ".github/workflows/parkwise-rust-tests.yml"
-
+    branches: [main, parkwise]
+    paths: ["src-tauri/**", "src/**", "angular.json", "tsconfig*.json", "package.json", "package-lock.json", ".github/workflows/**"]
 permissions:
   contents: read
-
 concurrency:
-  group: parkwise-rust-tests-${{ github.ref }}
+  group: parkwise-ci-${{ github.ref }}
   cancel-in-progress: false
-
 jobs:
-  registration-tests:
-    name: ParkWise integration tests
-    runs-on: ubuntu-latest
+  test:
+    name: ParkWise frontend and Rust validation
+    runs-on: ubuntu-22.04
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Install Linux dependencies for Tauri
+      - uses: actions/checkout@v4
+      - name: Install Tauri Linux dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install --yes \
-            build-essential \
-            curl \
-            wget \
-            file \
-            libxdo-dev \
-            libssl-dev \
-            librsvg2-dev \
-            libwebkit2gtk-4.1-dev
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+          sudo apt-get install --yes build-essential curl wget file libxdo-dev libssl-dev librsvg2-dev libwebkit2gtk-4.1-dev
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
-
+          cache: npm
       - name: Install frontend dependencies
-        run: npm install
-
+        run: npm ci
       - name: Build Angular frontend
         run: npm run build
-
-      - name: Install stable Rust
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache Rust build artifacts
-        uses: Swatinem/rust-cache@v2
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
             src-tauri -> target
-
-      # Tauri's context macro requires a window icon even when bundle.icon is empty.
-      # Generate a build-only placeholder until the final branded icon is added.
-      - name: Generate temporary Tauri build icon
-        run: |
-          mkdir -p src-tauri/icons
-          python3 - <<'PY'
-          import struct
-          import zlib
-
-          width = height = 32
-          rows = []
-          for y in range(height):
-              row = bytearray([0])
-              for x in range(width):
-                  inside_p = (
-                      (5 <= x <= 8 and 6 <= y <= 26)
-                      or (8 <= x <= 22 and 6 <= y <= 9)
-                      or (19 <= x <= 22 and 9 <= y <= 17)
-                      or (8 <= x <= 22 and 14 <= y <= 17)
-                  )
-                  row.extend(
-                      (255, 255, 255, 255)
-                      if inside_p
-                      else (24, 49, 83, 255)
-                  )
-              rows.append(bytes(row))
-
-          def chunk(kind, data):
-              return (
-                  struct.pack(">I", len(data))
-                  + kind
-                  + data
-                  + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff)
-              )
-
-          png = bytes.fromhex("89504e470d0a1a0a")
-          png += chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0))
-          png += chunk(b"IDAT", zlib.compress(b"".join(rows)))
-          png += chunk(b"IEND", b"")
-          with open("src-tauri/icons/icon.png", "wb") as icon:
-              icon.write(png)
-          PY
-
-      - name: Run registration integration tests
-        run: cargo test --manifest-path src-tauri/Cargo.toml --test registration_tests -- --nocapture
-
-      - name: Run login integration tests
-        run: cargo test --manifest-path src-tauri/Cargo.toml --test login_service_tests -- --nocapture
-
-      - name: Run session manager integration tests
-        run: cargo test --manifest-path src-tauri/Cargo.toml --test session_manager_tests -- --nocapture
-
-      - name: Run check-in integration tests
-        run: cargo test --manifest-path src-tauri/Cargo.toml --test check_in_service_tests -- --nocapture
-
-      - name: Run payment integration tests
-        run: cargo test --manifest-path src-tauri/Cargo.toml --test payment_service_tests -- --nocapture
-
       - name: Run complete Rust test suite
         run: cargo test --manifest-path src-tauri/Cargo.toml
+      - name: Check Rust formatting
+        run: cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
+      - name: Run Rust lint checks
+        run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
