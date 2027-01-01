@@ -253,18 +253,19 @@ fn successful_check_in_persists_operator_slot_vehicle_and_rate_snapshot() {
         .check_in(request("TN10AA1234", SlotSelection::Manual { slot_id: 2 }), &operator())
         .unwrap();
 
-    let persisted: (i64, i64, i64, i64, String) = connection.query_row(
+    let persisted: (i64, i64, i64, i64, i64, String) = connection.query_row(
         "SELECT vehicle_id, slot_id, registered_by_user_id,
-                hourly_rate_snapshot_paise, status
+                hourly_rate_snapshot_paise, grace_period_minutes_snapshot, status
          FROM parking_sessions WHERE session_id = ?1",
         params![ticket.session_id],
-        |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?)),
+        |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?)),
     ).unwrap();
 
     assert_eq!(persisted.1, 2);
     assert_eq!(persisted.2, 1);
     assert_eq!(persisted.3, 6000);
-    assert_eq!(persisted.4, "ACTIVE");
+    assert_eq!(persisted.4, 10);
+    assert_eq!(persisted.5, "ACTIVE");
     assert!(persisted.0 > 0);
 }
 
