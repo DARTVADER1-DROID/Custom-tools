@@ -1,6 +1,7 @@
 name: ParkWise Release Builds
 on:
   push:
+    branches: ["parkwise"]
     tags: ["v*"]
 permissions:
   contents: write
@@ -34,8 +35,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: "ParkWise ${{ github.ref_name }}"
+          tagName: v0.1.0
+          releaseName: "ParkWise v0.1.0"
           releaseBody: "See the release checklist and known limitations in the repository."
           releaseDraft: true
           prerelease: true
