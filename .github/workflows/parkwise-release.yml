@@ -26,9 +26,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
       - name: Install frontend dependencies
-        run: npm ci
+        run: npm install
       - uses: dtolnay/rust-toolchain@stable
       - name: Build installers and attach to draft prerelease
         uses: tauri-apps/tauri-action@v0
