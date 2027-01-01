@@ -6,6 +6,8 @@ pub mod floor_availability;
 pub mod operator;
 pub mod parking_ticket;
 pub mod payment;
+pub mod parking_settings;
+pub mod checkout;
 pub mod payment_receipt;
 pub mod slot_availability;
 pub mod slot_management;

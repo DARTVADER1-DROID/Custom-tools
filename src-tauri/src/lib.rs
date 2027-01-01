@@ -46,7 +46,10 @@ pub fn run() {
             commands::set_slot_availability,
             commands::get_available_slots,
             commands::check_in,
-            commands::confirm_payment
+            commands::confirm_payment,
+            commands::get_parking_settings,
+            commands::update_parking_settings,
+            commands::prepare_checkout
         ])
         .run(tauri::generate_context!())
         .expect("error while running ParkWise");

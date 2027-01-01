@@ -10,6 +10,7 @@ use crate::{
         floor_management::{NewFloor, UpdateFloor},
         operator::Operator,
         payment::{ConfirmPaymentRequest, PaymentMethod},
+        parking_settings::UpdateParkingSettings,
         slot_management::{NewSlot, UpdateSlot},
     },
     repository::implementations::{
@@ -18,6 +19,8 @@ use crate::{
         sqlite_floor_management_repository::SqliteFloorManagementRepository,
         sqlite_operator_repository::SqliteOperatorRepository,
         sqlite_payment_repository::SqlitePaymentRepository,
+        sqlite_parking_settings_repository::SqliteParkingSettingsRepository,
+        sqlite_checkout_repository::SqliteCheckoutRepository,
         sqlite_slot_management_repository::SqliteSlotManagementRepository,
         sqlite_user_authentication_repository::SqliteUserAuthenticationRepository,
     },
@@ -31,6 +34,8 @@ use crate::{
         floor_management_service::FloorManagementService,
         login_service::LoginService,
         payment_service::PaymentService,
+        parking_settings_service::ParkingSettingsService,
+        checkout_service::CheckoutService,
         registration_service::RegistrationService,
         slot_management_service::SlotManagementService,
     },
@@ -275,5 +280,40 @@ pub fn confirm_payment(input: PaymentInput, database: State<'_, DatabaseState>, 
     let mut connection = lock_database(&database)?;
     PaymentService::new(SqlitePaymentRepository::new(&mut connection))
         .confirm_payment(ConfirmPaymentRequest { session_id: input.session_id, amount_paise: input.amount_paise, payment_method: method, transaction_reference: input.transaction_reference }, &operator)
+        .map_err(|error| error.user_message().to_string())
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ParkingSettingsInput {
+    pub hourly_rate_paise: i64,
+    pub grace_period_minutes: i64,
+}
+
+#[tauri::command]
+pub fn get_parking_settings(database: State<'_, DatabaseState>, session: State<'_, SessionManager>) -> Result<Option<crate::models::parking_settings::ParkingSettings>, String> {
+    require_operator(&session)?;
+    let mut connection = lock_database(&database)?;
+    ParkingSettingsService::new(SqliteParkingSettingsRepository::new(&mut connection))
+        .get_settings().map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn update_parking_settings(input: ParkingSettingsInput, database: State<'_, DatabaseState>, session: State<'_, SessionManager>) -> Result<crate::models::parking_settings::ParkingSettings, String> {
+    require_operator(&session)?;
+    let mut connection = lock_database(&database)?;
+    ParkingSettingsService::new(SqliteParkingSettingsRepository::new(&mut connection))
+        .update_settings(UpdateParkingSettings {
+            hourly_rate_paise: input.hourly_rate_paise,
+            grace_period_minutes: input.grace_period_minutes,
+        }).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn prepare_checkout(registration_number: String, database: State<'_, DatabaseState>, session: State<'_, SessionManager>) -> Result<crate::models::checkout::CheckoutQuote, String> {
+    let operator = require_operator(&session)?;
+    let mut connection = lock_database(&database)?;
+    CheckoutService::new(SqliteCheckoutRepository::new(&mut connection))
+        .prepare_checkout(&registration_number, &operator)
         .map_err(|error| error.user_message().to_string())
 }

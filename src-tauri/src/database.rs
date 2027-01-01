@@ -85,6 +85,7 @@ pub fn initialize_database(connection: &Connection) -> Result<(), RepositoryErro
             entry_time INTEGER NOT NULL,
             exit_time INTEGER,
             hourly_rate_snapshot_paise INTEGER NOT NULL CHECK (hourly_rate_snapshot_paise > 0),
+            grace_period_minutes_snapshot INTEGER NOT NULL DEFAULT 0 CHECK (grace_period_minutes_snapshot >= 0),
             total_amount_paise INTEGER CHECK (total_amount_paise IS NULL OR total_amount_paise >= 0),
             status TEXT NOT NULL
                 CHECK (status IN ('ACTIVE', 'AWAITING_PAYMENT', 'COMPLETED', 'CANCELLED')),
@@ -140,6 +141,17 @@ pub fn initialize_database(connection: &Connection) -> Result<(), RepositoryErro
         );
         ",
     ).map_err(RepositoryError::DatabaseFailure)?;
+
+    let has_grace_snapshot: i64 = connection.query_row(
+        "SELECT COUNT(*) FROM pragma_table_info('parking_sessions') WHERE name = 'grace_period_minutes_snapshot'",
+        [],
+        |row| row.get(0),
+    ).map_err(RepositoryError::DatabaseFailure)?;
+    if has_grace_snapshot == 0 {
+        connection.execute_batch(
+            "ALTER TABLE parking_sessions ADD COLUMN grace_period_minutes_snapshot INTEGER NOT NULL DEFAULT 0 CHECK (grace_period_minutes_snapshot >= 0);"
+        ).map_err(RepositoryError::DatabaseFailure)?;
+    }
 
     Ok(())
 }

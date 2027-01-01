@@ -46,4 +46,10 @@ pub enum RepositoryError {
     PaymentAmountMismatch,
     #[error("UPI transaction reference has already been used.")]
     DuplicateTransactionReference,
+    #[error("Parking session is no longer active.")]
+    SessionNotActive,
+    #[error("Checkout timestamp is invalid.")]
+    InvalidCheckoutTime,
+    #[error("Checkout amount exceeds the supported range.")]
+    CheckoutAmountOverflow,
 }

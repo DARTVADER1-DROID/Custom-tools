@@ -8,6 +8,17 @@ export interface AvailableSlot { slot_id: number; floor_name: string; floor_numb
 export interface FacilityOverview { total_floors: number; active_floors: number; inactive_floors: number; total_slots: number; usable_slots: number; occupied_slots: number; unavailable_slots: number; }
 export interface FloorAvailability { floor_id: number; floor_name: string; is_available: boolean; total_slots: number; available_slots: number; occupied_slots: number; unavailable_slots: number; }
 export interface SlotAvailability { slot_id: number; floor_id: number; slot_number: string; is_available: boolean; is_occupied: boolean; is_floor_available: boolean; }
+export interface ParkingSettings { hourly_rate_paise: number; grace_period_minutes: number; }
+export interface CheckoutQuote {
+  session_id:number; ticket_number:string; registration_number:string; floor_name:string; slot_number:string;
+  entry_time_unix:number; exit_time_unix:number; duration_seconds:number; grace_period_minutes:number;
+  billable_seconds:number; billable_hours:number; hourly_rate_paise:number; amount_paise:number;
+}
+export interface PaymentReceipt {
+  payment_id:number; session_id:number; ticket_number:string; registration_number:string;
+  amount_paise:number; payment_method:string; transaction_reference:string|null;
+  verified_by_user_id:number; verified_at:number;
+}
 export interface ParkingTicket { session_id: number; ticket_number: string; registration_number: string; floor_name: string; slot_number: string; entry_time: string; hourly_rate_paise: number; }
 
 @Injectable({ providedIn: 'root' })
@@ -41,5 +52,16 @@ export class ParkWiseApi {
   availableSlots(vehicleType: string): Promise<AvailableSlot[]> { return this.call('get_available_slots', { vehicleType }); }
   checkIn(registrationNumber: string, vehicleType: string, selectionMode: 'automatic' | 'manual', slotId?: number): Promise<ParkingTicket> {
     return this.call('check_in', { input: { registrationNumber, vehicleType, selectionMode, slotId: slotId ?? null } });
+  }
+
+  getParkingSettings(): Promise<ParkingSettings | null> { return this.call('get_parking_settings'); }
+  updateParkingSettings(hourlyRatePaise: number, gracePeriodMinutes: number): Promise<ParkingSettings> {
+    return this.call('update_parking_settings', { input: { hourlyRatePaise, gracePeriodMinutes } });
+  }
+  prepareCheckout(registrationNumber: string): Promise<CheckoutQuote> {
+    return this.call('prepare_checkout', { registrationNumber });
+  }
+  confirmPayment(sessionId: number, amountPaise: number, paymentMethod: 'UPI' | 'NO_PAYMENT_REQUIRED', transactionReference?: string): Promise<PaymentReceipt> {
+    return this.call('confirm_payment', { input: { sessionId, amountPaise, paymentMethod, transactionReference: transactionReference ?? null } });
   }
 }

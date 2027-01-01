@@ -126,14 +126,14 @@ impl CheckInRepository for SqliteCheckInRepository<'_> {
             }
         }
 
-        let hourly_rate_paise: i64 = transaction.query_row(
-            "SELECT hourly_rate_paise
+        let (hourly_rate_paise, grace_period_minutes): (i64, i64) = transaction.query_row(
+            "SELECT hourly_rate_paise, grace_period_minutes
              FROM parking_settings
              WHERE setting_id = 1",
             [],
-            |row| row.get(0),
+            |row| Ok((row.get(0)?, row.get(1)?)),
         ).optional().map_err(RepositoryError::DatabaseFailure)?
-            .filter(|rate| *rate > 0)
+            .filter(|(rate, grace)| *rate > 0 && *grace >= 0)
             .ok_or(RepositoryError::TariffNotConfigured)?;
 
         let vehicle_id = match existing_vehicle {
@@ -156,15 +156,17 @@ impl CheckInRepository for SqliteCheckInRepository<'_> {
                 registered_by_user_id,
                 entry_time,
                 hourly_rate_snapshot_paise,
+                grace_period_minutes_snapshot,
                 status
-             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'ACTIVE')",
+             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'ACTIVE')",
             params![
                 command.ticket_number,
                 vehicle_id,
                 command.slot_id,
                 command.operator_id,
                 command.entry_time_unix,
-                hourly_rate_paise
+                hourly_rate_paise,
+                grace_period_minutes
             ],
         ).map_err(RepositoryError::DatabaseFailure)?;
 

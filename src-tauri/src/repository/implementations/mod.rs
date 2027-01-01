@@ -3,5 +3,7 @@ pub mod sqlite_facility_availability_repository;
 pub mod sqlite_floor_management_repository;
 pub mod sqlite_operator_repository;
 pub mod sqlite_payment_repository;
+pub mod sqlite_parking_settings_repository;
+pub mod sqlite_checkout_repository;
 pub mod sqlite_slot_management_repository;
 pub mod sqlite_user_authentication_repository;
