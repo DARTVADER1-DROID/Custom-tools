@@ -13,6 +13,7 @@ export class AppComponent implements OnInit {
   readonly operator = signal<Operator | null>(null);
   readonly checkingSession = signal(true);
   readonly sessionError = signal('');
+  // Restore the in-memory operator session before exposing protected workspace routes.
   ngOnInit(): void {
     void this.restoreSession();
   }
